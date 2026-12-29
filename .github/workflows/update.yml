@@ -33,7 +33,7 @@ jobs:
       - name: Check the metric still behaves
         run: python build.py --selftest
 
-      - name: Download Cricsheet and rebuild the data file
+      - name: Download Cricsheet and rebuild the data files
         run: python build.py
 
       # The site is published from here because GitHub does not rebuild a
@@ -42,7 +42,7 @@ jobs:
         run: |
           mkdir -p _site/data
           cp index.html _site/
-          cp data/innings.json _site/data/
+          cp data/innings.json data/form.json _site/data/
 
       - uses: actions/configure-pages@v6
 
@@ -59,7 +59,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/innings.json
+          git add data/innings.json data/form.json
           if git diff --staged --quiet; then
             echo "No change in the data."
           else

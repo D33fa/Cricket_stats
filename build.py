@@ -8,7 +8,9 @@ are averaged across the matches in range. The country ranking uses the
 batsman's own team total alone.
 
 This script does the extraction only — it writes one row per batsman per
-innings. The site averages them in the browser.
+innings. The site averages them in the browser. It also writes the form guide:
+each current batsman's last 20 Test innings against his career average, taken
+from every Test in the archive.
 
 Usage:
     python build.py                      # download the archive from Cricsheet
@@ -28,6 +30,7 @@ from urllib.request import urlopen, Request
 
 ARCHIVE_URL = "https://cricsheet.org/downloads/tests_male_json.zip"
 OUT = os.path.join("data", "innings.json")
+FORM_OUT = os.path.join("data", "form.json")
 
 # The nine World Test Championship sides. Tests against Afghanistan, Ireland
 # or Zimbabwe are not part of the championship and are filtered out.
@@ -39,6 +42,14 @@ WTC9 = {
 # The 2025-27 cycle opened once the 2023-25 final at Lord's was done.
 FROM_DATE = os.environ.get("WTC_FROM", "2025-06-17")
 TO_DATE = os.environ.get("WTC_TO", "2027-12-31")
+
+
+# Form guide: who is listed. Bowlers are left out by batting position, and
+# anyone averaging at or above it over his career or his last 20 innings stays.
+FORM_INNINGS = 20
+FORM_MIN_CYCLE = 10
+FORM_MIN_CAREER = 40
+FORM_MAX_POSITION = 7
 
 
 # Cricsheet lists these among the wickets, but the batsman is not out.
@@ -92,6 +103,8 @@ def extract_match(data, match_id):
     return {
         "id": match_id,
         "date": dates[0] if dates else None,
+        "end": dates[-1] if dates else None,
+        "people": (info.get("registry") or {}).get("people") or {},
         "teams": info.get("teams") or [],
         "players": info.get("players") or {},
         "innings": innings,
@@ -128,6 +141,65 @@ def rows_for(match):
     return out
 
 
+def average(innings):
+    return sum(i["runs"] for i in innings) / max(1, sum(i["out"] for i in innings))
+
+
+def add_careers(careers, match):
+    """Add one match to each batsman's career, keyed by Cricsheet's person id."""
+    position = {(name, inn["team"], inn["seq"]): k + 1
+                for inn in match["innings"] for k, name in enumerate(inn["order"])}
+    current = in_range(match)
+    rows = iter(rows_for(match))
+    for inn in match["innings"]:
+        for name in inn["order"]:
+            r = next(rows)
+            careers.setdefault(match["people"].get(name, name), []).append({
+                "name": name, "team": r[1], "date": r[2], "id": match["id"],
+                "opponent": r[3], "seq": r[4], "runs": r[5], "out": r[6],
+                "position": position[(name, inn["team"], inn["seq"])],
+                "current": current})
+
+
+def form_guide(careers):
+    """Last 20 innings against the career average, biggest improvement first."""
+    n, out = FORM_INNINGS, []
+    for innings in careers.values():
+        innings.sort(key=lambda i: (i["date"], i["id"], i["seq"]))
+        if (len(innings) < FORM_MIN_CAREER
+                or sum(i["current"] for i in innings) < FORM_MIN_CYCLE):
+            continue
+        last = innings[-n:]
+        if min(sum(i["position"] for i in x) / len(x)
+               for x in (innings, last)) > FORM_MAX_POSITION:
+            continue
+        out.append({
+            "name": last[-1]["name"], "team": last[-1]["team"], "inns": len(innings),
+            "career": round(average(innings), 2), "last": round(average(last), 2),
+            "scores": [[i["date"], i["opponent"], i["seq"], i["runs"], i["out"]] for i in last],
+            "roll": [round(average(innings[k - n:k]), 1) for k in range(n, len(innings) + 1)],
+        })
+    out.sort(key=lambda p: (p["career"] - p["last"], p["name"]))
+    return out
+
+
+def date_added(kept, previous, today):
+    """When each match first reached the site, so the page can show what moved.
+
+    Matches already in the previous file keep their date and new ones get
+    today's. With no earlier record, the day each match ended stands in."""
+    seen = {m["id"]: m["added"] for m in (previous or {}).get("matchList") or []}
+    return [seen.get(m["id"], today) if seen else m["end"] for m in kept]
+
+
+def previous_build():
+    try:
+        with open(OUT, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 def in_range(match):
     if not match or not match["date"]:
         return False
@@ -148,7 +220,7 @@ def load_archive(source):
 
 def main(source=None):
     handle = load_archive(source)
-    rows, kept, scanned = [], [], 0
+    rows, kept, scanned, careers = [], [], 0, {}
     with zipfile.ZipFile(handle) as zf:
         names = [n for n in zf.namelist() if n.lower().endswith(".json")]
         print(f"{len(names)} match files in the archive")
@@ -159,9 +231,11 @@ def main(source=None):
             except (ValueError, zipfile.BadZipFile):
                 continue
             match = extract_match(data, os.path.basename(name)[:-5])
+            if match and match["date"]:
+                add_careers(careers, match)
             if in_range(match):
+                rows.extend(r + [len(kept)] for r in rows_for(match))
                 kept.append(match)
-                rows.extend(rows_for(match))
             if scanned % 200 == 0:
                 print(f"  scanned {scanned}, kept {len(kept)}")
 
@@ -170,18 +244,26 @@ def main(source=None):
         return 1
 
     dates = sorted(m["date"] for m in kept)
+    now = datetime.now(timezone.utc)
+    added = date_added(kept, previous_build(), now.strftime("%Y-%m-%d"))
     payload = {
-        "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source": "Cricsheet (cricsheet.org), Open Data Commons Attribution Licence",
         "from": FROM_DATE, "to": TO_DATE,
         "matches": len(kept), "firstDate": dates[0], "lastDate": dates[-1],
         "fields": ["name", "team", "date", "opponent", "seq", "runs", "out",
-                   "ownTotal", "oppTotal"],
+                   "ownTotal", "oppTotal", "match"],
+        "matchList": [{"id": m["id"], "teams": m["teams"], "end": m["end"], "added": a}
+                      for m, a in zip(kept, added)],
         "rows": rows,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(payload, f, separators=(",", ":"), ensure_ascii=False)
+    form = form_guide(careers)
+    with open(FORM_OUT, "w", encoding="utf-8") as f:
+        json.dump(form, f, separators=(",", ":"), ensure_ascii=False)
+    print(f"Wrote {FORM_OUT}: {len(form)} batsmen")
     size = os.path.getsize(OUT) / 1024
     print(f"Wrote {OUT}: {len(kept)} Tests, {len(rows)} innings, {size:.0f} KB "
           f"({dates[0]} to {dates[-1]})")

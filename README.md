@@ -10,14 +10,19 @@ Championship cycle. Batsmen with fewer than 10 innings are left out.
 - **By country:** only that country's batsmen, each innings scored as a
   percentage of their **own team's** innings total.
 
-Either way, the ranking is the average over the batsman's innings.
+Either way, the ranking is the average over the batsman's innings. Arrows beside
+the rank show places gained or lost since the most recently added Tests.
+
+- **Form guide:** each batsman's average over his last 20 Test innings against
+  his career average, using every Test in the archive. It lists batsmen with 10+
+  innings this cycle and 40+ in their career, and leaves out bowlers.
 
 ## How it works
 
 | | |
 |---|---|
-| `build.py` | Downloads the Cricsheet men's Test archive, keeps the matches in range, writes one row per batsman per innings to `data/innings.json`. Standard library only — nothing to install. |
-| `index.html` | The site. Reads that one file and does the averaging in the browser, so both rankings come from the same data. The innings minimum is `MIN_INNINGS` in `index.html`. |
+| `build.py` | Downloads the Cricsheet men's Test archive, keeps the matches in range, writes one row per batsman per innings to `data/innings.json`, and the form guide to `data/form.json`. Each match keeps the date it was first added, which is how the page knows what moved. Standard library only — nothing to install. |
+| `index.html` | The site. Reads those files. Both rankings are averaged in the browser from the same data. The innings minimum is `MIN_INNINGS` in `index.html`. |
 | `.github/workflows/update.yml` | Runs `build.py` daily on GitHub's servers, commits the result and publishes the site. |
 
 The whole thing is static. GitHub Pages serves it for free and there is no
@@ -65,6 +70,8 @@ the day after the previous final.
 - In the world rankings, where the opponent never batted that innings, the batsman's own team total is
   the denominator, since no comparison exists.
 - Innings totals are summed from deliveries, so they include extras and penalties.
+
+- Cricsheet withholds matches involving Afghanistan, so the form guide misses them.
 
 ## Data
 
