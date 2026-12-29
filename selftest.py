@@ -1,4 +1,4 @@
-"""Checks for the Innings Share metric. Run: python build.py --selftest"""
+"""Checks for the ranking metric. Run: python build.py --selftest"""
 
 import build
 
