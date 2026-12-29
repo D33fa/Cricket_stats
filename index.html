@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap">
 <style>
 :root{--paper:#faf8f5;--card:#fff;--ink:#15181c;--mute:#6b7280;--line:#e4e0d9;--accent:#1f7a4d;--accent-soft:#e8f2eb;--leather:#a8482a;--shadow:0 1px 2px rgba(20,24,28,.05),0 8px 24px rgba(20,24,28,.05)}
-@media (prefers-color-scheme:dark){:root{--paper:#111315;--card:#191c1f;--ink:#e9e7e3;--mute:#9aa3ad;--line:#2b3034;--accent:#4cb584;--accent-soft:#173024;--leather:#d4794f;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#111315;--card:#191c1f;--ink:#e9e7e3;--mute:#9aa3ad;--line:#2b3034;--accent:#4cb584;--accent-soft:#173024;--leather:#d4794f;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}}
+:root[data-theme=dark]{--paper:#111315;--card:#191c1f;--ink:#e9e7e3;--mute:#9aa3ad;--line:#2b3034;--accent:#4cb584;--accent-soft:#173024;--leather:#d4794f;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0}
@@ -29,7 +30,7 @@ a{color:var(--accent)}
 .mast h1{font-size:clamp(32px,6vw,46px);line-height:1.08;margin:10px 0 24px}
 </style>
 <header class="mast">
-  <div class="eyebrow">Test cricket · WTC 2025–27</div>
+  <div class="eyebrow" id="scope">Test cricket · WTC 2025–27</div>
   <h1>Test Batsman Ranking</h1>
 </header>
 
@@ -46,6 +47,7 @@ a{color:var(--accent)}
   <div class="loading" id="loading">Loading the latest data…</div>
   <div class="views" id="views">
     <button id="world" class="active" aria-pressed="true" type="button">World batsman rankings</button>
+    <button id="form" hidden aria-pressed="false" type="button">Form guide</button>
     <select id="country" aria-label="Select a country"><option value="">Select a country</option></select>
   </div>
 </section>
@@ -62,7 +64,13 @@ tbody td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:right;
 tbody td:nth-child(1),tbody td:nth-child(2),tbody td:nth-child(3){text-align:left}
 tbody tr{cursor:pointer}
 tbody tr:hover,tbody tr.open{background:var(--accent-soft)}
-td.rank{color:var(--mute);width:38px}
+td.rank{color:var(--mute);width:84px}
+.since{font-size:13px;color:var(--mute)}
+.move{display:inline-block;margin-left:8px;font-size:11.5px;font-weight:600;line-height:1.5;white-space:nowrap}
+.move.up{color:var(--accent)}
+.move.down{color:var(--leather)}
+.move.new{padding:0 6px;border-radius:9px;color:var(--accent);background:var(--accent-soft)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 td.player{font-weight:500}
 td.team{color:var(--mute);font-size:13.5px}
 td.key{font-weight:600;color:var(--accent);font-size:15.5px}
@@ -79,7 +87,9 @@ tr.detail>td{padding:0;border-bottom:1px solid var(--line)}
 #table>thead th{padding:9px 6px;font-size:10.5px;letter-spacing:.04em;vertical-align:bottom}
 #table>thead th[data-k=rating]{white-space:normal;width:74px}
 #table>tbody>tr:not(.detail)>td{padding:11px 6px}
-td.rank{width:26px}
+td.rank{width:36px}
+td.rank .move{display:block;width:max-content;margin-left:0;font-size:11px}
+.move.new{padding:0 4px}
 td.player{white-space:normal;min-width:92px}
 td.team{font-size:12.5px}
 }
@@ -87,6 +97,7 @@ td.team{font-size:12.5px}
 .empty.on{display:block}
 </style>
 <section>
+  <div class="since" id="since"></div>
   <div class="tablewrap"><table id="table" hidden>
     <thead><tr>
       <th data-k="rank">#</th><th data-k="name">Batsman</th><th data-k="team">Team</th>
@@ -96,9 +107,42 @@ td.team{font-size:12.5px}
     </tr></thead>
     <tbody id="tbody"></tbody>
   </table></div>
+  <div class="tablewrap"><table id="ftable" hidden>
+    <thead><tr><th data-f="name">Batsman</th><th data-f="career">Career ave</th><th data-f="last">Last 20 ave</th>
+    <th data-f="diff" aria-sort="descending">Difference</th><th class="bar" aria-hidden="true" style="cursor:default"></th></tr></thead>
+    <tbody id="fbody"></tbody>
+  </table></div>
   <div class="empty" id="empty">No batsman has played enough innings yet.</div>
 </section>
 
+<style>
+#ftable{min-width:0}
+#ftable>thead th:nth-child(2),#ftable>thead th:nth-child(3){text-align:right}
+#ftable>tbody>tr>td:nth-child(2),#ftable>tbody>tr>td:nth-child(3){text-align:right}
+#ftable td.last{font-weight:600;font-size:15.5px}
+#ftable .bar{width:34%;padding-left:20px}
+.track{position:relative;display:block;height:12px}
+.track::before{content:"";position:absolute;left:50%;top:-6px;bottom:-6px;width:1px;background:var(--mute);opacity:.5}
+.track i{position:absolute;top:0;bottom:0}
+.track .up{left:50%;background:var(--accent);border-radius:0 4px 4px 0}
+.track .down{right:50%;background:var(--leather);border-radius:4px 0 0 4px}
+.formbox{padding:14px 12px 20px;white-space:normal;text-align:left;cursor:default}
+.formbox svg{display:block;width:100%;height:200px;overflow:visible;touch-action:pan-y}
+.formbox text{font-size:12px;fill:var(--mute)}
+.formbox h3{font-size:14px;margin:0 0 10px}
+.formbox h3+svg{margin-bottom:18px}
+.scores{display:flex;flex-wrap:wrap;gap:6px}
+.scores span{min-width:42px;text-align:center;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:13.5px}
+@media (max-width:640px){
+#ftable{font-size:13.5px}
+#ftable>thead th{padding:9px 5px;font-size:10.5px;letter-spacing:.03em;white-space:normal;vertical-align:bottom}
+#ftable>tbody>tr:not(.detail)>td{padding:10px 5px}
+#ftable .bar{width:20%;padding-left:8px}
+#ftable small{display:block}
+}
+#ftable small{font-size:13px;font-weight:400;color:var(--mute);margin-left:8px}
+@media (max-width:640px){#ftable small{margin-left:0;font-size:12px}}
+</style>
 <style>
 .credit{font-size:12.5px;color:var(--mute)}
 </style>
@@ -113,7 +157,7 @@ td.team{font-size:12.5px}
    innings totals. Country view: runs as a percentage of the batsman's own team
    total only. Each is averaged over the batsman's innings.
    One row of the data file: [name, team, date, opponent, seq, runs, out,
-   ownTotal, oppTotal]. oppTotal is null where the opponent never batted that
+   ownTotal, oppTotal, match]. match is a position in the file's matchList. oppTotal is null where the opponent never batted that
    innings, in which case the batsman's own total is used. */
 
 (function () {
@@ -121,7 +165,8 @@ td.team{font-size:12.5px}
 
   var MIN_INNINGS = 10;
   var $ = function (id) { return document.getElementById(id); };
-  var state = { rows: [], ranked: [], country: '', sort: 'rating', open: null };
+  var state = { rows: [], fresh: {}, ranked: [], country: '', sort: 'rating', open: null };
+  var form = [], fsort = 'diff', formOn = false;
 
   var esc = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -129,12 +174,23 @@ td.team{font-size:12.5px}
     });
   };
 
-  fetch('data/innings.json', { cache: 'no-cache' })
-    .then(function (r) {
+  var load = function (url) {
+    return fetch(url, { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
+    });
+  };
+
+  load('data/innings.json')
+    .then(function (data) {
+      start(data);
+      /* The rankings still work if the form guide data is missing. */
+      load('data/form.json').then(function (d) {
+        form = d;
+        form.forEach(function (p) { p.diff = p.last - p.career; });
+        $('form').hidden = false;
+      }).catch(function () {});
     })
-    .then(start)
     .catch(function (e) {
       var el = $('loading');
       if (!el) throw e;
@@ -142,8 +198,21 @@ td.team{font-size:12.5px}
       el.textContent = 'Could not load the data file (' + e.message + ').';
     });
 
+  var day = function (iso) {
+    var p = iso.split('-');
+    return +p[2] + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[p[1] - 1];
+  };
+
   function start(data) {
     state.rows = data.rows;
+    var list = data.matchList || [];
+    var last = list.reduce(function (a, m) { return m.added > a ? m.added : a; }, '');
+    var fresh = list.filter(function (m, i) { return m.added === last && (state.fresh[i] = true); });
+    if (fresh.length && fresh.length < list.length) {
+      $('since').textContent = 'Latest changes: ' + fresh.map(function (m) {
+        return m.teams.join(' v ') + ' (ended ' + day(m.end) + ')';
+      }).join(', ');
+    } else state.fresh = {};
     var teams = {};
     data.rows.forEach(function (r) { teams[r[1]] = 1; });
     Object.keys(teams).sort().forEach(function (t) { $('country').add(new Option(t, t)); });
@@ -156,9 +225,9 @@ td.team{font-size:12.5px}
 
   /* ---------- rank ---------- */
 
-  function rank() {
+  function rank(rows) {
     var players = {};
-    state.rows.forEach(function (r) {
+    rows.forEach(function (r) {
       var own = r[7], opp = r[8];
       if (!own || (state.country && r[1] !== state.country)) return;
       var base = state.country || opp == null ? own : Math.max(own, opp);
@@ -187,8 +256,17 @@ td.team{font-size:12.5px}
   /* ---------- render ---------- */
 
   function render() {
+    if (formOn) { renderForm(); return; }
     state.open = null;
-    state.ranked = rank();
+    state.ranked = rank(state.rows);
+    var before = {}, moving = Object.keys(state.fresh).length > 0;
+    if (moving) {
+      rank(state.rows.filter(function (r) { return !state.fresh[r[9]]; }))
+        .forEach(function (p) { before[p.name] = p.rank; });
+    }
+    state.ranked.forEach(function (p) {
+      p.move = !moving ? 0 : before[p.name] ? before[p.name] - p.rank : null;
+    });
     var k = state.sort;
     var shown = state.ranked.slice().sort(function (a, b) {
       if (k === 'rank') return a.rank - b.rank;
@@ -213,9 +291,18 @@ td.team{font-size:12.5px}
     });
   }
 
+  /* Places gained or lost since the last Tests were added; null is a new entry. */
+  function badge(m) {
+    if (m === 0) return '';
+    if (m === null) return '<span class="move new" title="New to the rankings">New</span>';
+    var n = Math.abs(m), way = m > 0 ? 'Up ' : 'Down ', say = way + n + (n === 1 ? ' place' : ' places');
+    return '<span class="move ' + (m > 0 ? 'up' : 'down') + '" title="' + say + '"><span aria-hidden="true">' +
+      (m > 0 ? '\u25b2' : '\u25bc') + n + '</span><span class="sr">' + say + '</span></span>';
+  }
+
   function row(p) {
     return '<tr data-n="' + esc(p.name) + '">' +
-      '<td class="rank">' + p.rank + '</td>' +
+      '<td class="rank">' + p.rank + badge(p.move) + '</td>' +
       '<td class="player">' + esc(p.name) + '</td>' +
       '<td class="team">' + esc(p.team) + '</td>' +
       '<td>' + p.inns + '</td>' +
@@ -256,15 +343,123 @@ td.team{font-size:12.5px}
     tr.parentNode.insertBefore(det, tr.nextSibling);
   }
 
+  /* ---------- form guide: last 20 innings against the career average ---------- */
+
+  function showForm(on) {
+    formOn = on;
+    $('ftable').hidden = !on;
+    $('table').hidden = on;
+    $('since').hidden = on;
+    $('form').classList.toggle('active', on);
+    $('form').setAttribute('aria-pressed', String(on));
+    $('scope').textContent = on ? 'Test cricket \u00b7 All Tests' : 'Test cricket \u00b7 WTC 2025\u201327';
+    if (on) {
+      $('world').classList.remove('active');
+      $('world').setAttribute('aria-pressed', 'false');
+      renderForm();
+    }
+  }
+
+  var signed = function (d) {
+    var t = Math.abs(d).toFixed(1);
+    return t === '0.0' ? t : (d < 0 ? '\u2212' : '+') + t;
+  };
+
+  function renderForm() {
+    $('country').value = state.country;
+    $('country').classList.toggle('active', !!state.country);
+    var max = Math.max.apply(null, form.map(function (p) { return Math.abs(p.diff); }));
+    var shown = form.filter(function (p) { return !state.country || p.team === state.country; });
+    shown.sort(function (a, b) { return fsort === 'name' ? a.name.localeCompare(b.name) : b[fsort] - a[fsort]; });
+    $('empty').classList.toggle('on', !shown.length);
+    $('ftable').hidden = !shown.length;
+    $('fbody').innerHTML = shown.map(function (p) {
+      return '<tr data-n="' + esc(p.name) + '"><td class="player">' + esc(p.name) + '<small>' + esc(p.team) + '</small></td>' +
+        '<td class="dim">' + p.career.toFixed(1) + '</td><td class="last">' + p.last.toFixed(1) + '</td><td>' + signed(p.diff) + '</td>' +
+        '<td class="bar"><span class="track"><i class="' + (p.diff < 0 ? 'down' : 'up') + '" style="width:' +
+        (Math.abs(p.diff) / max * 50).toFixed(1) + '%"></i></span></td></tr>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('#ftable > thead th[data-f]'), function (th) {
+      if (th.getAttribute('data-f') !== fsort) th.removeAttribute('aria-sort');
+      else th.setAttribute('aria-sort', fsort === 'name' ? 'ascending' : 'descending');
+    });
+  }
+
+  function toggleForm(tr) {
+    var was = tr.classList.contains('open');
+    var old = document.querySelector('#fbody > tr.detail');
+    if (old) { old.previousElementSibling.classList.remove('open'); old.remove(); }
+    if (was) return;
+    tr.classList.add('open');
+    var p = form.filter(function (x) { return x.name === tr.getAttribute('data-n'); })[0];
+    var det = document.createElement('tr');
+    det.className = 'detail';
+    det.innerHTML = '<td colspan="5"><div class="formbox"><h3>Average over 20 innings, through the career</h3><svg role="img" aria-label="' +
+      esc(p.name) + ': 20-innings average through the career, now ' + p.last.toFixed(1) + ', against a career average of ' + p.career.toFixed(1) +
+      '"></svg><h3>Last 20 innings, oldest first</h3><div class="scores">' + p.scores.map(function (i) {
+        return '<span title="' + esc(i[0] + ' v ' + i[1]) + '">' + i[3] + (i[4] ? '' : '*') + '</span>';
+      }).join('') + '</div></div></td>';
+    tr.parentNode.insertBefore(det, tr.nextSibling);
+    var svg = det.querySelector('svg');
+    draw(svg, p, null);
+    var move = function (e) { draw(svg, p, e.clientX - svg.getBoundingClientRect().left); };
+    svg.addEventListener('pointermove', move);
+    svg.addEventListener('pointerdown', move);
+    svg.addEventListener('pointerleave', function () { draw(svg, p, null); });
+    var ro = new ResizeObserver(function () { if (svg.isConnected) draw(svg, p, null); else ro.disconnect(); });
+    ro.observe(svg);
+  }
+
+  function draw(svg, p, at) {
+    var W = svg.clientWidth, H = 200, L = 28, R = 92, T = 14, B = 26, n = p.roll.length;
+    var top = Math.ceil((Math.max.apply(null, p.roll.concat(p.career)) + 4) / 20) * 20;
+    var x = function (i) { return n < 2 ? W - R : L + (W - L - R) * i / (n - 1); };
+    var y = function (v) { return H - B - (H - B - T) * v / top; };
+    var o = '';
+    var step = top > 80 ? 40 : 20;
+    for (var v = 0; v <= top; v += step) {
+      o += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)"/>' +
+        '<text x="' + (L - 7) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + '</text>';
+    }
+    o += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(p.career) + '" y2="' + y(p.career) + '" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    o += '<polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" points="' +
+      p.roll.map(function (r, i) { return x(i).toFixed(1) + ',' + y(r).toFixed(1); }).join(' ') + '"/>';
+    o += '<circle cx="' + x(n - 1) + '" cy="' + y(p.last) + '" r="4.5" fill="var(--accent)" stroke="var(--paper)" stroke-width="2"/>';
+    var yl = y(p.last) + 4, yc = y(p.career) + 4, gap = 16 - Math.abs(yl - yc);
+    if (gap > 0) { var s = yl <= yc ? 1 : -1; yl -= s * gap / 2; yc += s * gap / 2; }
+    o += '<text x="' + (W - R + 10) + '" y="' + yl + '" style="fill:var(--ink);font-weight:600">Last 20 ' + p.last.toFixed(1) + '</text>' +
+      '<text x="' + (W - R + 10) + '" y="' + yc + '">Career ' + p.career.toFixed(1) + '</text>' +
+      '<text x="' + L + '" y="' + (H - 6) + '">Innings 20</text><text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end">' + p.inns + '</text>';
+    if (at != null) {
+      var i = Math.max(0, Math.min(n - 1, Math.round((at - L) / (W - L - R) * (n - 1))));
+      var a = x(i) > W / 2;
+      o += '<line x1="' + x(i) + '" x2="' + x(i) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="var(--mute)"/>' +
+        '<circle cx="' + x(i) + '" cy="' + y(p.roll[i]) + '" r="4.5" fill="var(--accent)" stroke="var(--paper)" stroke-width="2"/>' +
+        '<text x="' + (x(i) + (a ? -8 : 8)) + '" y="' + (T + 2) + '" text-anchor="' + (a ? 'end' : 'start') +
+        '" style="fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--paper);stroke-width:4px">' + p.roll[i].toFixed(1) + ' at innings ' + (i + 20) + '</text>';
+    }
+    svg.innerHTML = o;
+  }
+
   /* ---------- wiring ---------- */
 
   function wire() {
+    $('form').addEventListener('click', function () { state.country = ''; showForm(true); });
+    Array.prototype.forEach.call(document.querySelectorAll('#ftable > thead th[data-f]'), function (th) {
+      th.addEventListener('click', function () { fsort = th.getAttribute('data-f'); renderForm(); });
+    });
+    $('fbody').addEventListener('click', function (e) {
+      var tr = e.target.closest('#fbody > tr');
+      if (tr && !tr.classList.contains('detail')) toggleForm(tr);
+    });
     var show = function (country) {
-      state.country = country;
+      if (formOn && country !== null) { state.country = country; renderForm(); return; }
+      if (formOn) showForm(false);
+      state.country = country || '';
       state.sort = 'rating';
       render();
     };
-    $('world').addEventListener('click', function () { show(''); });
+    $('world').addEventListener('click', function () { show(null); });
     $('country').addEventListener('change', function () { show($('country').value); });
     Array.prototype.forEach.call(document.querySelectorAll('#table > thead th'), function (th) {
       th.addEventListener('click', function () {

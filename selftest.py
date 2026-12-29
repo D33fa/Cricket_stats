@@ -111,5 +111,36 @@ def run():
     near(int(h[0]["out"]), 0, "retired hurt counts as not out")
     near(h[0]["denom"], 205, "penalty runs counted in the innings total")
 
+    # 7. Form guide: last 20 against the whole career, bowlers and short careers out.
+    careers = {}
+    for k in range(40):
+        runs = 20 if k < 20 else 50
+        m = match(["Australia", "England"],
+                  [innings("Australia", {"T Head": runs, "M Short": 5}, runs + 5, out=["T Head", "M Short"])],
+                  {"Australia": ["T Head", "M Short"], "England": []},
+                  date=f"2026-{k // 28 + 1:02d}-{k % 28 + 1:02d}")
+        if k < 5:
+            del m["innings"][0]["overs"][0]["deliveries"][2:4]
+        build.add_careers(careers, build.extract_match(m, str(k)))
+    form = build.form_guide(careers)
+    near(len(form), 1, "form guide leaves out a 35-innings career")
+    near(form[0]["career"], 35, "form guide: career average")
+    near(form[0]["last"], 50, "form guide: last 20 average")
+    for i in careers["T Head"]:
+        i["position"] = 9
+    near(len(build.form_guide(careers)), 0, "form guide leaves out bowlers")
+
+    # 8. Only matches not seen before take today's date.
+    kept = [{"id": "a", "end": "2026-01-05"}, {"id": "b", "end": "2026-01-09"}]
+    old = {"matchList": [{"id": "a", "added": "2026-01-06"}]}
+    for got, want, label in (
+            (build.date_added(kept, old, "2026-01-11"), ["2026-01-06", "2026-01-11"], "new match dated today"),
+            (build.date_added(kept, None, "2026-01-11"), ["2026-01-05", "2026-01-09"], "first build uses end dates")):
+        if got != want:
+            fails.append(label)
+            print(f"FAIL {label}: got {got}")
+        else:
+            print(f"ok   {label}")
+
     print("\nAll checks passed." if not fails else f"\n{len(fails)} check(s) failed.")
     return 1 if fails else 0
