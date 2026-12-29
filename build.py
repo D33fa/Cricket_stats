@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Build the Innings Share data file from Cricsheet ball-by-ball data.
+"""Build the Test Batsman Ranking data file from Cricsheet ball-by-ball data.
 
-Innings Share: for each innings, a batsman's runs as a percentage of the HIGHER
+World ranking: for each innings, a batsman's runs as a percentage of the HIGHER
 of his own team's innings total and the opponent's matched innings total, with
 first innings paired against first and second against second. The percentages
-are averaged across the matches in range.
+are averaged across the matches in range. The country ranking uses the
+batsman's own team total alone.
 
 This script does the extraction only — it writes one row per batsman per
-innings. The site averages them in the browser so the date range and the
-minimum-innings threshold stay adjustable without a rebuild.
+innings. The site averages them in the browser.
 
 Usage:
     python build.py                      # download the archive from Cricsheet

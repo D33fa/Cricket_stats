@@ -1,23 +1,23 @@
-# Innings Share
+# Test Batsman Ranking
 
-A small static site that ranks Test batsmen by **innings share**: each batsman's
-runs as a percentage of the **higher** of his own team's innings total and the
-opponent's matched innings total, averaged across the 2025–27 World Test
-Championship cycle.
+A small static site that ranks Test batsmen across the 2025–27 World Test
+Championship cycle. Batsmen with fewer than 10 innings are left out.
 
-First innings are paired against first innings and second against second. A
-team's first innings is never compared with the opponent's second.
+- **World batsman rankings:** each innings is scored as the batsman's runs as a
+  percentage of the **higher** of his own team's innings total and the
+  opponent's matched innings total. First innings are paired against first
+  innings and second against second.
+- **By country:** only that country's batsmen, each innings scored as a
+  percentage of their **own team's** innings total.
 
-Alongside it the site shows the simpler variant — runs as a share of the
-batsman's own team total only — which ranks batsmen within a side well but
-flatters those in weak line-ups.
+Either way, the ranking is the average over the batsman's innings.
 
 ## How it works
 
 | | |
 |---|---|
 | `build.py` | Downloads the Cricsheet men's Test archive, keeps the matches in range, writes one row per batsman per innings to `data/innings.json`. Standard library only — nothing to install. |
-| `index.html`, `app.js` | The site. Reads that one file and does the averaging in the browser, so the date range and the innings threshold stay adjustable without a rebuild. |
+| `index.html`, `app.js` | The site. Reads that one file and does the averaging in the browser, so both rankings come from the same data. The innings minimum is `MIN_INNINGS` in `app.js`. |
 | `.github/workflows/update.yml` | Runs `build.py` daily on GitHub's servers, commits the result and publishes the site. |
 
 The whole thing is static. GitHub Pages serves it for free and there is no
@@ -62,7 +62,7 @@ the day after the previous final.
 - Not-outs count at face value — an unbeaten 10 is 10 runs, not a projection.
 - Each innings percentage carries equal weight, so a share of a low-scoring Test
   counts as heavily as a share of a high-scoring one.
-- Where the opponent never batted that innings, the batsman's own team total is
+- In the world rankings, where the opponent never batted that innings, the batsman's own team total is
   the denominator, since no comparison exists.
 - Innings totals are summed from deliveries, so they include extras and penalties.
 
