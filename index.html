@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap">
 <style>
-:root{--paper:#faf8f5;--card:#fff;--ink:#15181c;--mute:#6b7280;--line:#e4e0d9;--accent:#1f7a4d;--accent-soft:#e8f2eb;--leather:#a8482a;--shadow:0 1px 2px rgba(20,24,28,.05),0 8px 24px rgba(20,24,28,.05)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#111315;--card:#191c1f;--ink:#e9e7e3;--mute:#9aa3ad;--line:#2b3034;--accent:#4cb584;--accent-soft:#173024;--leather:#d4794f;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}}
-:root[data-theme=dark]{--paper:#111315;--card:#191c1f;--ink:#e9e7e3;--mute:#9aa3ad;--line:#2b3034;--accent:#4cb584;--accent-soft:#173024;--leather:#d4794f;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}
+:root{--paper:#faf8f5;--card:#fff;--ink:#15181c;--mute:#6b7280;--line:#e4e0d9;--accent:#1f7a4d;--accent-soft:#e8f2eb;--leather:#a8482a;--watch:#fbeceb;--watch-on:#f6dedc;--shadow:0 1px 2px rgba(20,24,28,.05),0 8px 24px rgba(20,24,28,.05)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#111315;--card:#191c1f;--ink:#e9e7e3;--mute:#9aa3ad;--line:#2b3034;--accent:#4cb584;--accent-soft:#173024;--leather:#d4794f;--watch:#2e1a1a;--watch-on:#3d2222;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}}
+:root[data-theme=dark]{--paper:#111315;--card:#191c1f;--ink:#e9e7e3;--mute:#9aa3ad;--line:#2b3034;--accent:#4cb584;--accent-soft:#173024;--leather:#d4794f;--watch:#2e1a1a;--watch-on:#3d2222;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0}
@@ -99,6 +99,7 @@ td.team{font-size:12.5px}
 <section>
   <div class="since" id="updated"></div>
   <div class="since" id="since"></div>
+  <div class="since" id="key" hidden><span class="flag">On watch</span> 40+ career innings, last 20 at least 30% below the average before them</div>
   <div class="tablewrap"><table id="table" hidden>
     <thead><tr>
       <th data-k="rank">#</th><th data-k="name">Batsman</th><th data-k="team">Team</th>
@@ -110,7 +111,7 @@ td.team{font-size:12.5px}
   </table></div>
   <div class="tablewrap"><table id="ftable" hidden>
     <thead><tr><th data-f="name">Batsman</th><th data-f="career">Career ave</th><th data-f="last">Last 20 ave</th>
-    <th data-f="diff" aria-sort="descending">Difference</th><th class="bar" aria-hidden="true" style="cursor:default"></th></tr></thead>
+    <th data-f="diff" aria-sort="descending">Difference</th><th data-f="expected">Expected ave</th><th class="bar" aria-hidden="true" style="cursor:default"></th></tr></thead>
     <tbody id="fbody"></tbody>
   </table></div>
   <div class="empty" id="empty">No batsman has played enough innings yet.</div>
@@ -121,7 +122,14 @@ td.team{font-size:12.5px}
 #ftable>thead th:nth-child(2),#ftable>thead th:nth-child(3){text-align:right}
 #ftable>tbody>tr>td:nth-child(2),#ftable>tbody>tr>td:nth-child(3){text-align:right}
 #ftable td.last{font-weight:600;font-size:15.5px}
-#ftable .bar{width:34%;padding-left:20px}
+#ftable .bar{width:27%;padding-left:20px}
+#ftable tr.watch>td{background:var(--watch)}
+#ftable tr.watch:hover>td,#ftable tr.watch.open>td{background:var(--watch-on)}
+.flag{display:inline-block;padding:0 7px;border:1px solid var(--leather);border-radius:9px;color:var(--leather);font-size:11.5px;font-weight:600;line-height:1.6;white-space:nowrap}
+#ftable .flag{margin-left:8px}
+#key{margin-top:4px}
+#key .flag{margin-right:4px}
+.formbox p{margin:0 0 14px;font-size:13.5px}
 .track{position:relative;display:block;height:12px}
 .track::before{content:"";position:absolute;left:50%;top:-6px;bottom:-6px;width:1px;background:var(--mute);opacity:.5}
 .track i{position:absolute;top:0;bottom:0}
@@ -136,9 +144,11 @@ td.team{font-size:12.5px}
 .scores span{min-width:42px;text-align:center;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:13.5px}
 @media (max-width:640px){
 #ftable{font-size:13.5px}
-#ftable>thead th{padding:9px 5px;font-size:10.5px;letter-spacing:.03em;white-space:normal;vertical-align:bottom}
-#ftable>tbody>tr:not(.detail)>td{padding:10px 5px}
-#ftable .bar{width:20%;padding-left:8px}
+#ftable>thead th{padding:9px 4px;font-size:10px;letter-spacing:0;white-space:normal;vertical-align:bottom}
+#ftable>tbody>tr:not(.detail)>td{padding:10px 4px}
+#ftable td.player{min-width:84px}
+#ftable .bar{display:none}
+#ftable .flag{display:block;width:max-content;margin:3px 0 0}
 #ftable small{display:block}
 }
 #ftable small{font-size:13px;font-weight:400;color:var(--mute);margin-left:8px}
@@ -352,6 +362,7 @@ td.team{font-size:12.5px}
     $('ftable').hidden = !on;
     $('table').hidden = on;
     $('since').hidden = on;
+    $('key').hidden = !on;
     $('form').classList.toggle('active', on);
     $('form').setAttribute('aria-pressed', String(on));
     $('scope').textContent = on ? 'Test cricket \u00b7 All Tests' : 'Test cricket \u00b7 WTC 2025\u201327';
@@ -376,8 +387,9 @@ td.team{font-size:12.5px}
     $('empty').classList.toggle('on', !shown.length);
     $('ftable').hidden = !shown.length;
     $('fbody').innerHTML = shown.map(function (p) {
-      return '<tr data-n="' + esc(p.name) + '"><td class="player">' + esc(p.name) + '<small>' + esc(p.team) + '</small></td>' +
-        '<td class="dim">' + p.career.toFixed(1) + '</td><td class="last">' + p.last.toFixed(1) + '</td><td>' + (p.inns > 20 ? signed(p.diff) : '\u2014') + '</td>' +
+      return '<tr data-n="' + esc(p.name) + '"' + (p.watch ? ' class="watch"' : '') + '><td class="player">' + esc(p.name) + '<small>' + esc(p.team) + '</small>' +
+        (p.watch ? '<span class="flag">On watch</span>' : '') + '</td>' +
+        '<td class="dim">' + p.career.toFixed(1) + '</td><td class="last">' + p.last.toFixed(1) + '</td><td>' + (p.inns > 20 ? signed(p.diff) : '\u2014') + '</td><td class="exp">' + p.expected.toFixed(1) + '</td>' +
         '<td class="bar"><span class="track"><i class="' + (p.diff < 0 ? 'down' : 'up') + '" style="width:' +
         (Math.abs(p.diff) / max * 50).toFixed(1) + '%"></i></span></td></tr>';
     }).join('');
@@ -396,7 +408,8 @@ td.team{font-size:12.5px}
     var p = form.filter(function (x) { return x.name === tr.getAttribute('data-n'); })[0];
     var det = document.createElement('tr');
     det.className = 'detail';
-    det.innerHTML = '<td colspan="5"><div class="formbox">' + (p.inns > 20 ? '<h3>Average over 20 innings, through the career</h3><svg role="img" aria-label="' +
+    det.innerHTML = '<td colspan="6"><div class="formbox">' + (p.watch ? '<p>Last 20 innings are ' + Math.round((1 - p.last / p.earlier) * 100) +
+      '% below the average of ' + p.earlier.toFixed(1) + ' before them.</p>' : '') + (p.inns > 20 ? '<h3>Average over 20 innings, through the career</h3><svg role="img" aria-label="' +
       esc(p.name) + ': 20-innings average through the career, now ' + p.last.toFixed(1) + ', against a career average of ' + p.career.toFixed(1) +
       '"></svg>' : '') + '<h3>' + (p.inns > 20 ? 'Last 20' : 'All ' + p.inns) + ' innings, oldest first</h3><div class="scores">' + p.scores.map(function (i) {
         return '<span title="' + esc(i[0] + ' v ' + i[1]) + '">' + i[3] + (i[4] ? '' : '*') + '</span>';

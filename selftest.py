@@ -128,6 +128,12 @@ def run():
     form = [form["T Head"]]
     near(form[0]["career"], 35, "form guide: career average")
     near(form[0]["last"], 50, "form guide: last 20 average")
+    near(form[0]["expected"], (73.6 * 35.9 + 400 + 2.5 * 1000) / (73.6 + 20 + 50),
+         "form guide: expected average")
+    old, low, dip = ([{"runs": r, "out": 1}] * 20 for r in (50, 35, 36))
+    near(build.on_watch(old, low), 1, "on watch at 30% down")
+    near(build.on_watch(old, dip), 0, "not on watch at 28% down")
+    near(build.on_watch(old[:19], low), 0, "not on watch under 40 innings")
     short = build.form_guide({"n": careers["T Head"][:12]})[0]
     near(short["last"] - short["career"], 0, "form guide: 12-innings career has no difference")
     near(len(short["scores"]), 12, "form guide: 12-innings career lists them all")

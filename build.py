@@ -50,6 +50,21 @@ FORM_INNINGS = 20
 FORM_MIN_CYCLE = 10
 FORM_MAX_POSITION = 7
 
+# Expected average: runs over dismissals, with each of the last 20 innings
+# counted EXPECTED_WEIGHT times and EXPECTED_PRIOR dismissals at a typical
+# batsman's average added, which steadies short careers. The three numbers were
+# fitted to 16,569 innings by 347 past batsmen; on batsmen and years left out of
+# the fit this was closer to what they went on to average than the career average.
+EXPECTED_PRIOR = 73.6
+EXPECTED_TYPICAL = 35.9
+EXPECTED_WEIGHT = 2.5
+
+# On watch: the last 20 average is at least 30% below the average before it.
+# In the same data smaller drops did not carry into the next innings and drops
+# this size did. Below 40 career innings there is too little to compare with.
+WATCH_DROP = 0.30
+WATCH_MIN_CAREER = 40
+
 
 # Cricsheet lists these among the wickets, but the batsman is not out.
 NOT_DISMISSALS = {"retired hurt", "retired not out"}
@@ -160,6 +175,18 @@ def add_careers(careers, match):
                 "current": current})
 
 
+def expected_average(earlier, last):
+    def total(key):
+        return sum(i[key] for i in earlier) + EXPECTED_WEIGHT * sum(i[key] for i in last)
+    return ((EXPECTED_PRIOR * EXPECTED_TYPICAL + total("runs"))
+            / (EXPECTED_PRIOR + total("out")))
+
+
+def on_watch(earlier, last):
+    return (len(earlier) + len(last) >= WATCH_MIN_CAREER
+            and average(last) <= (1 - WATCH_DROP) * average(earlier))
+
+
 def form_guide(careers):
     """Last 20 innings against the career average, biggest improvement first.
 
@@ -176,6 +203,9 @@ def form_guide(careers):
         out.append({
             "name": last[-1]["name"], "team": last[-1]["team"], "inns": len(innings),
             "career": round(average(innings), 2), "last": round(average(last), 2),
+            "earlier": round(average(innings[:-n]), 2) if len(innings) > n else None,
+            "expected": round(expected_average(innings[:-n], last), 2),
+            "watch": on_watch(innings[:-n], last),
             "scores": [[i["date"], i["opponent"], i["seq"], i["runs"], i["out"]] for i in last],
             "roll": [round(average(innings[k - n:k]), 1) for k in range(n, len(innings) + 1)],
         })
