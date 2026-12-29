@@ -111,7 +111,7 @@ def run():
     near(int(h[0]["out"]), 0, "retired hurt counts as not out")
     near(h[0]["denom"], 205, "penalty runs counted in the innings total")
 
-    # 7. Form guide: last 20 against the whole career, bowlers and short careers out.
+    # 7. Form guide: last 20 against the whole career, bowlers out.
     careers = {}
     for k in range(40):
         runs = 20 if k < 20 else 50
@@ -123,10 +123,15 @@ def run():
             del m["innings"][0]["overs"][0]["deliveries"][2:4]
         build.add_careers(careers, build.extract_match(m, str(k)))
     form = build.form_guide(careers)
-    near(len(form), 1, "form guide leaves out a 35-innings career")
+    form = {p["name"]: p for p in form}
+    near(len(form), 2, "form guide has no career minimum")
+    form = [form["T Head"]]
     near(form[0]["career"], 35, "form guide: career average")
     near(form[0]["last"], 50, "form guide: last 20 average")
-    for i in careers["T Head"]:
+    short = build.form_guide({"n": careers["T Head"][:12]})[0]
+    near(short["last"] - short["career"], 0, "form guide: 12-innings career has no difference")
+    near(len(short["scores"]), 12, "form guide: 12-innings career lists them all")
+    for i in careers["T Head"] + careers["M Short"]:
         i["position"] = 9
     near(len(build.form_guide(careers)), 0, "form guide leaves out bowlers")
 

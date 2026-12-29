@@ -48,7 +48,6 @@ TO_DATE = os.environ.get("WTC_TO", "2027-12-31")
 # anyone averaging at or above it over his career or his last 20 innings stays.
 FORM_INNINGS = 20
 FORM_MIN_CYCLE = 10
-FORM_MIN_CAREER = 40
 FORM_MAX_POSITION = 7
 
 
@@ -162,12 +161,13 @@ def add_careers(careers, match):
 
 
 def form_guide(careers):
-    """Last 20 innings against the career average, biggest improvement first."""
+    """Last 20 innings against the career average, biggest improvement first.
+
+    With 20 or fewer career innings the two averages are the same."""
     n, out = FORM_INNINGS, []
     for innings in careers.values():
         innings.sort(key=lambda i: (i["date"], i["id"], i["seq"]))
-        if (len(innings) < FORM_MIN_CAREER
-                or sum(i["current"] for i in innings) < FORM_MIN_CYCLE):
+        if sum(i["current"] for i in innings) < FORM_MIN_CYCLE:
             continue
         last = innings[-n:]
         if min(sum(i["position"] for i in x) / len(x)
