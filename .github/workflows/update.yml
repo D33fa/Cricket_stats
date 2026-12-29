@@ -41,7 +41,7 @@ jobs:
       - name: Collect the site files
         run: |
           mkdir -p _site/data
-          cp index.html app.js _site/
+          cp index.html _site/
           cp data/innings.json _site/data/
 
       - uses: actions/configure-pages@v6
