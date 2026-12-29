@@ -97,6 +97,7 @@ td.team{font-size:12.5px}
 .empty.on{display:block}
 </style>
 <section>
+  <div class="since" id="updated"></div>
   <div class="since" id="since"></div>
   <div class="tablewrap"><table id="table" hidden>
     <thead><tr>
@@ -146,7 +147,7 @@ td.team{font-size:12.5px}
 <style>
 .credit{font-size:12.5px;color:var(--mute)}
 </style>
-<footer class="credit">Data: <a href="https://cricsheet.org" target="_blank" rel="noopener">Cricsheet</a> (<a href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noopener">ODC-By</a>). <span id="updated"></span></footer>
+<footer class="credit">Data: <a href="https://cricsheet.org" target="_blank" rel="noopener">Cricsheet</a> (<a href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noopener">ODC-By</a>).</footer>
 
 </main>
 <!-- Kept inside the page on purpose: as a separate file, a browser could pair a
@@ -216,7 +217,8 @@ td.team{font-size:12.5px}
     var teams = {};
     data.rows.forEach(function (r) { teams[r[1]] = 1; });
     Object.keys(teams).sort().forEach(function (t) { $('country').add(new Option(t, t)); });
-    $('updated').textContent = 'Updated ' + (data.generated || '').slice(0, 10) + '.';
+    var at = data.generated || '';
+    if (at) $('updated').textContent = 'Last updated: ' + day(at.slice(0, 10)) + ' ' + at.slice(0, 4) + ', ' + at.slice(11, 16) + ' UTC';
     $('loading').remove();
     $('views').classList.add('on');
     wire();
