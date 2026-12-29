@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Innings Share — Test Batting Impact</title>
+<meta name="description" content="Test batsmen ranked by runs as a percentage of the higher of their own team's innings total and the opponent's matched innings total, across the 2025–27 World Test Championship.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--paper:#faf8f5;--card:#fff;--ink:#15181c;--mute:#6b7280;--line:#e4e0d9;--accent:#1f7a4d;--accent-soft:#e8f2eb;--leather:#a8482a;--shadow:0 1px 2px rgba(20,24,28,.05),0 8px 24px rgba(20,24,28,.05)}
+@media (prefers-color-scheme:dark){:root{--paper:#111315;--card:#191c1f;--ink:#e9e7e3;--mute:#9aa3ad;--line:#2b3034;--accent:#4cb584;--accent-soft:#173024;--leather:#d4794f;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0}
+main{max-width:1060px;margin:0 auto;padding:0 20px 80px}
+section{margin-top:30px}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.mast{padding:52px 0 0;border-bottom:1px solid var(--line)}
+.mast .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.mast h1{font-size:clamp(32px,6vw,46px);line-height:1.08;margin:10px 0 14px}
+.mast p{color:var(--mute);max-width:62ch;margin:0 0 24px;font-size:17px}
+.mast .formula{display:inline-block;background:var(--accent-soft);border-radius:7px;padding:10px 14px;font-size:14.5px;margin-bottom:24px;line-height:1.5}
+.mast .formula b{color:var(--accent)}
+</style>
+<header class="mast">
+  <div class="eyebrow">Test cricket · WTC 2025–27</div>
+  <h1>Innings Share</h1>
+  <p>Batting average rewards occupation. Innings share asks a different question: how much of the runs that were actually available in these conditions did this batsman take?</p>
+  <div class="formula">share = runs ÷ <b>the higher of</b> (own team's innings total, opponent's matched innings total) &nbsp;·&nbsp; first innings against first, second against second</div>
+</header>
+
+<style>
+.controls{display:none;gap:14px;flex-wrap:wrap;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.controls.on{display:flex}
+.ctl{display:flex;flex-direction:column;gap:5px}
+.ctl label{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.ctl input,.ctl select{font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+.ctl input[type=date]{min-width:140px}
+.ctl input[type=number]{width:78px}
+.ctl input[type=search]{min-width:150px}
+.ctl select{min-width:130px}
+.toggle{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.toggle button{background:var(--paper);border:0;padding:7px 12px;font-size:13.5px;color:var(--mute)}
+.toggle button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:500}
+.dl{margin-left:auto;background:none;border:1px solid var(--line);border-radius:7px;padding:8px 14px;font-size:13.5px;color:var(--mute);text-decoration:none}
+.dl:hover{border-color:var(--accent);color:var(--accent)}
+.loading{color:var(--mute);font-size:15px;padding:18px 0}
+.loading.err{color:var(--leather)}
+</style>
+<section>
+  <div class="loading" id="loading">Loading the latest data…</div>
+  <div class="controls" id="controls">
+    <div class="ctl"><label for="from">From</label><input type="date" id="from"></div>
+    <div class="ctl"><label for="to">To</label><input type="date" id="to"></div>
+    <div class="ctl"><label for="min">Min innings</label><input type="number" id="min" value="8" min="1" max="60"></div>
+    <div class="ctl"><label for="team">Team</label><select id="team"><option value="">All teams</option></select></div>
+    <div class="ctl"><label for="q">Player</label><input type="search" id="q" placeholder="filter by name"></div>
+    <div class="ctl"><label>Denominator</label>
+      <div class="toggle">
+        <button id="mHigher" aria-pressed="true" type="button">Higher of the two</button>
+        <button id="mOwn" aria-pressed="false" type="button">Own team only</button>
+      </div>
+    </div>
+    <a class="dl" id="dl" download="innings-share.csv" href="#">Download CSV</a>
+  </div>
+</section>
+
+<style>
+.summary{color:var(--mute);font-size:14px;margin-top:14px}
+.summary b{color:var(--ink);font-weight:600}
+.tablewrap{margin-top:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14.5px}
+thead th{text-align:right;padding:10px 12px;border-bottom:1.5px solid var(--line);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600;white-space:nowrap;cursor:pointer;user-select:none}
+thead th:nth-child(1),thead th:nth-child(2),thead th:nth-child(3){text-align:left}
+thead th[aria-sort]{color:var(--accent)}
+thead th[aria-sort]::after{content:" ↓"}
+tbody td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tbody td:nth-child(1),tbody td:nth-child(2),tbody td:nth-child(3){text-align:left}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr.open{background:var(--accent-soft)}
+td.rank{color:var(--mute);width:38px}
+td.player{font-weight:500}
+td.team{color:var(--mute);font-size:13.5px}
+td.key{font-weight:600;color:var(--accent);font-size:15.5px}
+td.dim{color:var(--mute)}
+tr.detail>td{padding:0;border-bottom:1px solid var(--line)}
+.innings{padding:6px 12px 18px}
+.innings h3{font-size:14px;margin:12px 0 8px;font-weight:600}
+.innings table{min-width:560px;font-size:13.5px}
+.innings thead th{cursor:default;border-bottom:1px solid var(--line);padding:7px 10px}
+.innings tbody td{padding:7px 10px;border-bottom:0}
+.innings .used{color:var(--accent);font-weight:600}
+.empty{display:none;color:var(--mute);padding:28px 0;font-size:15px}
+.empty.on{display:block}
+</style>
+<section>
+  <div class="summary" id="summary"></div>
+  <div class="tablewrap"><table id="table" hidden>
+    <thead><tr>
+      <th data-k="rank">#</th><th data-k="name">Batsman</th><th data-k="team">Team</th>
+      <th data-k="inns">Inns</th><th data-k="impact" aria-sort="descending">Share %</th>
+      <th data-k="ownImpact">Own only %</th><th data-k="best">Best</th>
+      <th data-k="runs">Runs</th><th data-k="average">Ave</th>
+    </tr></thead>
+    <tbody id="tbody"></tbody>
+  </table></div>
+  <div class="empty" id="empty">No batsman meets that threshold in this range.</div>
+</section>
+
+<style>
+.method{border-top:1px solid var(--line);padding-top:26px}
+.method h2{font-size:19px;margin-bottom:12px}
+.method dl{margin:0;color:var(--mute);font-size:14.5px}
+.method dt{font-weight:600;color:var(--ink);margin-top:14px;font-size:14.5px}
+.method dd{margin:4px 0 0}
+.method .foot{margin-top:24px;font-size:13px;color:var(--mute)}
+</style>
+<section class="method">
+  <h2>How it is counted</h2>
+  <dl>
+    <dt>The pairing</dt>
+    <dd>A team's first innings is measured against the opponent's first, and its second against the opponent's second. A first innings is never set against an opponent's second. Where a team follows on, the pairing still follows each side's own innings number rather than the order the innings were bowled.</dd>
+    <dt>Unmatched innings</dt>
+    <dd>Where the opponent never batted that innings — a fourth innings that was not needed, a match won by an innings — the batsman's own team total is the denominator, since no comparison exists.</dd>
+    <dt>Which innings count</dt>
+    <dd>Every innings in which the batsman faced at least one ball. A batsman who was in the side but did not come to the crease is not charged an innings. Not-outs count at face value: an unbeaten 10 is 10 runs, not a projection.</dd>
+    <dt>The average of averages</dt>
+    <dd>Each innings produces a percentage and those percentages are averaged with equal weight. A batsman's share of a low-scoring Test counts as heavily as his share of a high-scoring one — which is the point of the measure.</dd>
+    <dt>Own team only</dt>
+    <dd>The second column drops the opponent comparison and divides by the batsman's own team total. It ranks batsmen within a side well, but flatters those in weak batting line-ups, so it does not travel between teams.</dd>
+  </dl>
+  <p class="foot" id="credit">Built from <a href="https://cricsheet.org" target="_blank" rel="noopener">Cricsheet</a> ball-by-ball data, published under the Open Data Commons Attribution Licence. Totals are summed from deliveries, so they include extras and any penalty runs.</p>
+</section>
+
+</main>
+<script src="app.js"></script>
+</body>
+</html>
