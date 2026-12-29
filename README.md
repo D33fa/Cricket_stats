@@ -17,7 +17,7 @@ Either way, the ranking is the average over the batsman's innings.
 | | |
 |---|---|
 | `build.py` | Downloads the Cricsheet men's Test archive, keeps the matches in range, writes one row per batsman per innings to `data/innings.json`. Standard library only — nothing to install. |
-| `index.html`, `app.js` | The site. Reads that one file and does the averaging in the browser, so both rankings come from the same data. The innings minimum is `MIN_INNINGS` in `app.js`. |
+| `index.html` | The site. Reads that one file and does the averaging in the browser, so both rankings come from the same data. The innings minimum is `MIN_INNINGS` in `index.html`. |
 | `.github/workflows/update.yml` | Runs `build.py` daily on GitHub's servers, commits the result and publishes the site. |
 
 The whole thing is static. GitHub Pages serves it for free and there is no
