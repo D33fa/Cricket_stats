@@ -377,7 +377,7 @@ td.team{font-size:12.5px}
     $('ftable').hidden = !shown.length;
     $('fbody').innerHTML = shown.map(function (p) {
       return '<tr data-n="' + esc(p.name) + '"><td class="player">' + esc(p.name) + '<small>' + esc(p.team) + '</small></td>' +
-        '<td class="dim">' + p.career.toFixed(1) + '</td><td class="last">' + p.last.toFixed(1) + '</td><td>' + signed(p.diff) + '</td>' +
+        '<td class="dim">' + p.career.toFixed(1) + '</td><td class="last">' + p.last.toFixed(1) + '</td><td>' + (p.inns > 20 ? signed(p.diff) : '\u2014') + '</td>' +
         '<td class="bar"><span class="track"><i class="' + (p.diff < 0 ? 'down' : 'up') + '" style="width:' +
         (Math.abs(p.diff) / max * 50).toFixed(1) + '%"></i></span></td></tr>';
     }).join('');
@@ -396,13 +396,14 @@ td.team{font-size:12.5px}
     var p = form.filter(function (x) { return x.name === tr.getAttribute('data-n'); })[0];
     var det = document.createElement('tr');
     det.className = 'detail';
-    det.innerHTML = '<td colspan="5"><div class="formbox"><h3>Average over 20 innings, through the career</h3><svg role="img" aria-label="' +
+    det.innerHTML = '<td colspan="5"><div class="formbox">' + (p.inns > 20 ? '<h3>Average over 20 innings, through the career</h3><svg role="img" aria-label="' +
       esc(p.name) + ': 20-innings average through the career, now ' + p.last.toFixed(1) + ', against a career average of ' + p.career.toFixed(1) +
-      '"></svg><h3>Last 20 innings, oldest first</h3><div class="scores">' + p.scores.map(function (i) {
+      '"></svg>' : '') + '<h3>' + (p.inns > 20 ? 'Last 20' : 'All ' + p.inns) + ' innings, oldest first</h3><div class="scores">' + p.scores.map(function (i) {
         return '<span title="' + esc(i[0] + ' v ' + i[1]) + '">' + i[3] + (i[4] ? '' : '*') + '</span>';
       }).join('') + '</div></div></td>';
     tr.parentNode.insertBefore(det, tr.nextSibling);
     var svg = det.querySelector('svg');
+    if (!svg) return;
     draw(svg, p, null);
     var move = function (e) { draw(svg, p, e.clientX - svg.getBoundingClientRect().left); };
     svg.addEventListener('pointermove', move);

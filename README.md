@@ -15,7 +15,8 @@ the rank show places gained or lost since the most recently added Tests.
 
 - **Form guide:** each batsman's average over his last 20 Test innings against
   his career average, using every Test in the archive. It lists batsmen with 10+
-  innings this cycle and 40+ in their career, and leaves out bowlers.
+  innings this cycle and leaves out bowlers. A batsman with 20 or fewer career
+  innings has no difference to show.
 
 ## How it works
 
