@@ -17,6 +17,12 @@ the rank show places gained or lost since the most recently added Tests.
   his career average, using every Test in the archive. It lists batsmen with 10+
   innings this cycle and leaves out bowlers. A batsman with 20 or fewer career
   innings has no difference to show.
+  - **Expected ave** blends the career, extra weight on the last 20 innings and
+    a typical batsman's average. It is a long-run average, not a prediction of
+    the next score.
+  - **On watch** marks batsmen with 40+ career innings whose last 20 average is
+    at least 30% below their average before that. The numbers behind both, and
+    where they come from, are at the top of `build.py`.
 
 ## How it works
 
