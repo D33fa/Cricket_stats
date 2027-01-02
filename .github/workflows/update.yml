@@ -2,8 +2,9 @@ name: Rebuild stats
 
 on:
   schedule:
-    # 19:00 UTC daily — early morning on the Gold Coast, after most play has finished.
-    - cron: "0 19 * * *"
+    # 18:37 UTC daily: 4:37 am on the Gold Coast, after most play has finished.
+    # Off the hour because GitHub is busiest then and can start runs hours late.
+    - cron: "37 18 * * *"
   workflow_dispatch:        # lets you run it by hand from the Actions tab
   push:
     branches: [main]        # rebuild and publish whenever the site or metric changes
